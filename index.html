@@ -204,13 +204,30 @@ tr.base td{background:var(--surface2);font-weight:600}
   var biaya=[{id:uid(),label:'Transportasi',amount:50000,basis:'batch'},{id:uid(),label:'Kemasan',amount:100,basis:'unit'},{id:uid(),label:'Tenaga kerja',amount:30000,basis:'batch'}];
   var UNIT={kg:'kg',gram:'gram',biji:'biji'},SELL={kg:'kg',ons:'100 gram',gram:'gram',biji:'biji'};
 
-  function initSupabase(){
-    if(!window.supabase){$('syncStatus').textContent='Offline';return}
-    db=window.supabase.createClient('https://supabase.co','sb_publishable_Z4jx3OIQINUvFt3EeJOSuQ_1TNQCfyP');
-    loadCloud(true);
-    db.channel('hpp-sync').on('postgres_changes',{event:'*',schema:'public',table:'hpp_saved'},function(){loadCloud(false)})
-      .on('postgres_changes',{event:'*',schema:'public',table:'hpp_jenis'},function(){loadCloud(false)})
-      .subscribe(function(s){if(s==='SUBSCRIBED')$('syncStatus').textContent='● Live Sync'});
+    function initSupabase(){
+    var cdns=[
+      'https://cloudflare.com',
+      'https://jsdelivr.net',
+      'https://unpkg.com'
+    ];
+    function tryLoad(i){
+      if(window.supabase){connectDB();return}
+      if(i>=cdns.length){$('syncStatus').textContent='Offline (Cek Internet)';return}
+      $('syncStatus').textContent='Menyambungkan ('+(i+1)+')...';
+      var s=document.createElement('script');
+      s.src=cdns[i];
+      s.onload=function(){if(window.supabase)connectDB();else tryLoad(i+1)};
+      s.onerror=function(){tryLoad(i+1)};
+      document.head.appendChild(s);
+    }
+    function connectDB(){
+      db=window.supabase.createClient('https://supabase.co','sb_publishable_Z4jx3OIQINUvFt3EeJOSuQ_1TNQCfyP');
+      loadCloud(true);
+      db.channel('hpp-sync').on('postgres_changes',{event:'*',schema:'public',table:'hpp_saved'},function(){loadCloud(false)})
+        .on('postgres_changes',{event:'*',schema:'public',table:'hpp_jenis'},function(){loadCloud(false)})
+        .subscribe(function(st){if(st==='SUBSCRIBED')$('syncStatus').textContent='● Live Sync'});
+    }
+    tryLoad(0);
   }
 
   async function loadCloud(init){
