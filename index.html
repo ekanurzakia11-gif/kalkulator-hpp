@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Kalkulator HPP sayur dengan susut, biaya per kg, dan markup minimum per jenis. Thoyyiba Mubaroka, Kudus.">
+<link rel="icon" href="logo.png" type="image/png">
+<title>Kalkulator HPP Sayur</title>
+<link rel="stylesheet" href="https://googleapis.com">
+<script src="https://jsdelivr.net"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F2F6F1; --surface: #FFFFFF; --surface2: #E8EFE7; --fg: #17231B; --muted: #566A5C;
+  --line: #D3DED2; --accent: #1F6B45; --accent-fg: #FFFFFF; --good: #1F6B45; --good-bg: #DDEFE3;
+  --warn: #9A5208; --warn-bg: #FBEED6; --bad: #B3261E; --bad-bg: #FBE3E0;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1712; --surface: #16211A; --surface2: #1D2B22; --fg: #E7EFE8; --muted: #9AAEA0;
+    --line: #2B3B30; --accent: #5CC58A; --accent-fg: #0B1A11; --good: #5CC58A; --good-bg: #173626;
+    --warn: #F0A557; --warn-bg: #3A2A12; --bad: #F28B82; --bad-bg: #3C1B18; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 40px; }
+img { max-width: 100%; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 14px; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.brand img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: var(--surface2); }
+.brand-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.25rem, 3.5vw, 1.6rem); line-height: 1.15; margin: 0; }
+.brand-addr { color: var(--muted); font-size: 0.85rem; margin: 3px 0 0; max-width: 52ch; }
+h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.15; margin: 0 0 6px; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-family: var(--font-display); font-size: 1.05rem; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
+.badge-live { font-size: 0.72rem; background: var(--good-bg); color: var(--good); padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+.lead { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
+@media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
+.panel + .panel { margin-top: 20px; }
+.sec { padding-block: 16px; border-top: 1px solid var(--line); }
+.sec:first-of-type { border-top: 0; padding-top: 0; }
+.sec:last-child { padding-bottom: 0; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin-top: 12px; }
+.field:first-child, .row2 > .field { margin-top: 0; }
+.row2 + .field, .row2 + .row2 { margin-top: 12px; }
+label, .lbl { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.hint { font-size: 0.78rem; color: var(--muted); margin: 2px 0 0; }
+input, select, button { font: inherit; color: var(--fg); }
+input[type="number"], input[type="text"], select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.group { display: flex; gap: 8px; }
+.group input { flex: 1 1 0; }
+.group select { flex: 0 0 auto; width: auto; }
+button { cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface2); padding: 9px 14px; font-weight: 600; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.ghost { background: transparent; }
+button.icon { padding: 8px 11px; line-height: 1; color: var(--muted); }
+.cost-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px; }
+@media (max-width: 520px) { .cost-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .cost-row .c-label { grid-column: 1 / -1; } }
+.jenis-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) auto; gap: 8px; margin-bottom: 8px; }
+.jenis-head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) 38px; gap: 8px; font-size: 0.75rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+details { margin-top: 4px; }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); padding-block: 4px; }
+.err { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 10px 12px; font-weight: 500; }
+.hero { background: var(--accent); color: var(--accent-fg); border-radius: 10px; padding: 16px 18px; }
+.hero .k { font-size: 0.8rem; font-weight: 600; opacity: 0.85; }
+.hero .v { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.9rem, 6vw, 2.5rem); line-height: 1.1; margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hero .u { font-size: 0.95rem; font-weight: 500; opacity: 0.9; }
+.banner { border-radius: 8px; padding: 10px 12px; font-weight: 500; margin-top: 12px; }
+.banner.good { background: var(--good-bg); color: var(--good); }
+.banner.warn { background: var(--warn-bg); color: var(--warn); }
+.banner.bad { background: var(--bad-bg); color: var(--bad); }
+dl.kv { margin: 14px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+dl.kv .sep { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+tr.base td { background: var(--surface2); font-weight: 600; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.empty { color: var(--muted); margin: 0; }
+.note { color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
+ul.how { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+ul.how li { margin-bottom: 4px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="brand">
+    <img src="logo.png" alt="Logo Thoyyiba Mubaroka" width="72" height="72" onerror="this.style.display='none'">
+    <div>
+      <p class="brand-name">Thoyyiba Mubaroka</p>
+      <p class="brand-addr">Jl. Pelajar Kacurejo, Banget, Kec. Kaliwungu, Kabupaten Kudus, Jawa Tengah</p>
+    </div>
+  </header>
+  <h1>Kalkulator HPP Sayur</h1>
+  <p class="lead">Hitung harga pokok per satuan jual setelah susut dan biaya, lalu tentukan harga jual minimum untuk tiap jenis sayur. Pembelian bisa per kg, per gram, atau per biji.</p>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <div class="sec">
+          <h2>1. Jenis sayur</h2>
+          <div class="field">
+            <label for="jenis">Pilih jenis (susut dan markup minimum terisi otomatis)</label>
+            <select id="jenis"></select>
+          </div>
+          <details id="jenisBox">
+            <summary>Atur susut dan markup minimum per jenis</summary>
+            <div style="margin-top:10px">
+              <div class="jenis-head"><span>Jenis</span><span>Susut %</span><span>Markup min %</span><span></span></div>
+              <div id="jenisList"></div>
+              <button type="button" id="addJenis" class="ghost">+ Tambah jenis</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="sec">
+          <h2>2. Pembelian</h2>
+          <div class="field">
+            <label for="harga">Harga beli (Rp)</label>
+            <div class="group">
+              <input type="number" id="harga" min="0" step="any" inputmode="decimal" value="5000" aria-label="Harga beli">
+              <select id="hUnit" aria-label="Harga per satuan">
+                <option value="kg">per kg</option>
+                <option value="gram">per gram</option>
+                <option value="biji">per biji</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="qty">Jumlah yang dibeli</label>
+            <div class="group">
+              <input type="number" id="qty" min="0" step="any" inputmode="decimal" value="100" aria-label="Jumlah beli">
+              <select id="qUnit" aria-label="Satuan jumlah beli">
+                <option value="kg">kg</option>
+                <option value="gram">gram</option>
+                <option value="biji">biji</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="gpbField" hidden>
+            <label for="gpb">Berat rata-rata per biji (gram)</label>
+(function () {
+const SUPABASE_URL = 'supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Z4jx3OIQINUvFt3EeJOSuQ_1TNQCfyP';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var $ = function (id) { return document.getElementById(id); };
+var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[c]; }); };
+var nf0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+var nf2 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+var rp = function (n) {
+if (!isFinite(n)) return '–';
+var a = Math.abs(n);
+return (n < 0 ? '-' : '') + 'Rp ' + (a < 100 ? nf2.format(a) : nf0.format(a));
+};
+var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+var jenis = [];
+var saved = [];
+var biaya = [
+{ id: uid(), label: 'Transportasi', amount: 50000, basis: 'batch' },
+{ id: uid(), label: 'Kemasan', amount: 100, basis: 'unit' },
+{ id: uid(), label: 'Tenaga kerja', amount: 30000, basis: 'batch' }
+];
+var last = null;
+var editTimers = {};
+var UNIT = { kg: 'kg', gram: 'gram', biji: 'biji' };
+var SELL = { kg: 'kg', ons: '100 gram', gram: 'gram', biji: 'biji' };
+async function loadCloudData(isInitial) {
+const [resJenis, resSaved] = await Promise.all([
+db.from('hpp_jenis').select('').order('nama', { ascending: true }),
+db.from('hpp_saved').select('').order('created_at', { ascending: false })
+]);
+if (!resJenis.error && resJenis.data) {
+jenis = resJenis.data;
+var cur = $('jenis').value;
+fillJenisSelect();
+if (isInitial) {
+$('jenis').value = jenis.some(j => j.id === 'kol') ? 'kol' : (jenis[0] ? jenis[0].id : '');
+var j0 = jenis.find(x => x.id === $('jenis').value);
+if (j0) applyJenis(j0);
+} else {
+$('jenis').value = jenis.some(j => j.id === cur) ? cur : '';
+}
+renderJenisRows();
+}
+if (!resSaved.error && resSaved.data) {
+saved = resSaved.data;
+renderSaved();
+}
+update();
+}
+function setupRealtime() {
+db.channel('hpp-realtime-sync')
+.on('postgres_changes', { event: '', schema: 'public', table: 'hpp_saved' }, () => {
+loadCloudData(false);
+})
+.on('postgres_changes', { event: '', schema: 'public', table: 'hpp_jenis' }, () => {
+loadCloudData(false);
+})
+.subscribe((status) => {
+if (status === 'SUBSCRIBED') {
+$('syncStatus').textContent = '● Live Sync';
+}
+});
+}
+function fillJenisSelect() {
+var cur = $('jenis').value;
+var html = 'Lainnya (isi manual)';
+jenis.forEach(function (j) { html += '' + esc(j.nama || 'Tanpa nama') + ''; });
+$('jenis').innerHTML = html;
+$('jenis').value = jenis.some(function (j) { return j.id === cur; }) ? cur : '';
+}
+function applyJenis(j) {
+$('susut').value = j.susut;
+$('markup').value = j.markup;
+}
+function renderJenisRows() {
+var box = $('jenisList');
+box.innerHTML = '';
+jenis.forEach(function (j) {
+var row = document.createElement('div');
+row.className = 'jenis-row';
+row.innerHTML =
+'' +
+'' +
+'' +
+'×';
+box.appendChild(row);
+var onEdit = function () {
+j.nama = $('j-nama-' + j.id).value;
+j.susut = +$('j-susut-' + j.id).value || 0;
+j.markup = +$('j-mk-' + j.id).value || 0;
+var cur = $('jenis').value;
+fillJenisSelect();
+$('jenis').value = cur;
+if (cur === j.id) applyJenis(j);
+update();
+clearTimeout(editTimers[j.id]);
+editTimers[j.id] = setTimeout(async function () {
+await db.from('hpp_jenis').update({ nama: j.nama, susut: j.susut, markup: j.markup }).eq('id', j.id);
+}, 500);
+};
+row.querySelectorAll('input').forEach(function (el) { el.addEventListener('input', onEdit); });
+$('j-del-' + j.id).addEventListener('click', async function () {
+jenis = jenis.filter(function (x) { return x.id !== j.id; });
+fillJenisSelect(); renderJenisRows(); update();
+await db.from('hpp_jenis').delete().eq('id', j.id);
+});
+});
+}
+function renderBiaya() {
+var box = $('biayaList');
+box.innerHTML = '';
+var ql = UNIT[$('qUnit').value];
+biaya.forEach(function (b) {
+var row = document.createElement('div');
+row.className = 'cost-row';
+row.innerHTML =
+'' +
+'' +
+'per pembelianper ' + ql + '' +
+'×';
+box.appendChild(row);
+$('c-basis-' + b.id).value = b.basis;
+$('c-label-' + b.id).addEventListener('input', function (e) { b.label = e.target.value; });
+$('c-amt-' + b.id).addEventListener('input', function (e) { b.amount = +e.target.value || 0; update(); });
+$('c-basis-' + b.id).addEventListener('change', function (e) { b.basis = e.target.value; update(); });
+$('c-del-' + b.id).addEventListener('click', function () {
+biaya = biaya.filter(function (x) { return x.id !== b.id; });
+renderBiaya(); update();
+});
+});
+}
+function readInputs() {
+return {
+harga: +$('harga').value || 0, hUnit: $('hUnit').value,
+qty: +$('qty').value || 0, qUnit: $('qUnit').value,
+gpb: +$('gpb').value || 0, susut: +$('susut').value || 0,
+biaya: biaya.map(function (b) { return { label: b.label, amount: +b.amount || 0, basis: b.basis }; }),
+mode: $('mode').value, markup: +$('markup').value || 0,
+jUnit: $('jUnit').value, step: +$('step').value || 0, plan: +$('plan').value || 0
+};
+}
+function roundUp(v, step) { return step > 0 ? Math.ceil(v / step - 1e-9) * step : v; }
+function calc(inp, susut) {
+var kgPer = function (u) { return u === 'kg' ? 1 : u === 'gram' ? 0.001 : (inp.gpb > 0 ? inp.gpb / 1000 : null); };
+if (!(inp.qty > 0)) return { err: 'Isi jumlah beli lebih dari 0.' };
+if (susut < 0 || susut >= 100) return { err: 'Susut harus di antara 0 dan 99%.' };
+var hk = kgPer(inp.hUnit), qk = kgPer(inp.qUnit);
+if (inp.hUnit !== inp.qUnit && (hk == null || qk == null)) return { err: 'Harga dan jumlah memakai satuan berbeda. Isi berat rata-rata per biji (gram) agar bisa dikonversi.' };
+var totalBeli = inp.hUnit === inp.qUnit ? inp.harga * inp.qty : (inp.harga / hk) * (qk * inp.qty);
+var totalTambahan = inp.biaya.reduce(function (s, b) { return s + (b.basis === 'batch' ? b.amount : b.amount * inp.qty); }, 0);
+var totalBiaya = totalBeli + totalTambahan;
+var qtyKg = qk != null ? qk * inp.qty : null;
+var qtyBiji = inp.qUnit === 'biji' ? inp.qty : (inp.gpb > 0 && qtyKg != null ? qtyKg * 1000 / inp.gpb : null);
+var f = 1 - susut / 100;
+var layak;
+if (inp.jUnit === 'biji') layak = qtyBiji != null ? qtyBiji * f : null;
+else layak = qtyKg != null ? qtyKg * f * (inp.jUnit === 'ons' ? 10 : inp.jUnit === 'gram' ? 1000 : 1) : null;
+if (layak == null || !(layak > 0)) return { err: 'Isi berat rata-rata per biji (gram) agar harga bisa dihitung per ' + SELL[inp.jUnit] + '.' };
+var hpp = totalBiaya / layak;
+var mk = inp.markup / 100, min;
+if (inp.mode === 'margin') {
+if (inp.markup >= 100) return { err: 'Margin harus di bawah 100%.' };
+min = hpp / (1 - mk);
+} else min = hpp * (1 + mk);
+var minR = roundUp(min, inp.step);
+var P = inp.plan > 0 ? inp.plan : minR;
+var laba = P - hpp;
+return {
+err: null, totalBeli: totalBeli, totalTambahan: totalTambahan, totalBiaya: totalBiaya, layak: layak, hpp: hpp,
+minR: minR, P: P, laba: laba, labaTotal: laba * layak, marginAktual: P > 0 ? laba / P : 0,
+impas: totalBiaya / P, susut: susut
+};
+}
+function kv(label, value) { return '' + label + '' + value + ''; }
+function render(r, inp) {
+var err = $('errBox'), ok = $('okBox');
+if (r.err) { err.textContent = r.err; err.hidden = false; ok.hidden = true; $('sensPanel').hidden = true; last = null; return; }
+err.hidden = true; ok.hidden = false; $('sensPanel').hidden = false;
+last = r;
+var su = SELL[inp.jUnit];
+$('minPrice').textContent = rp(r.minR);
+$('minUnit').textContent = 'per ' + su + (inp.mode === 'margin' ? ' · margin ' : ' · markup ') + nf2.format(inp.markup) + '%';
+var b = $('banner');
+if (inp.plan > 0) {
+b.hidden = false;
+if (inp.plan < r.hpp) { b.className = 'banner bad'; b.textContent = 'Rugi. Harga jual rencana ' + rp(inp.plan) + ' berada di bawah HPP ' + rp(r.hpp) + ' per ' + su + '.'; }
+else if (inp.plan < r.minR) { b.className = 'banner warn'; b.textContent = 'Masih untung, tetapi di bawah harga jual minimum ' + rp(r.minR) + ' per ' + su + '.'; }
+else { b.className = 'banner good'; b.textContent = 'Aman. Harga rencana memenuhi harga jual minimum.'; }
+} else b.hidden = true;
+var basisTxt = inp.plan > 0 ? 'harga rencana' : 'harga minimum';
+var impasTxt = r.impas > r.layak ? 'Tidak balik modal' : nf2.format(r.impas) + ' ' + su + ' (' + nf0.format(r.impas / r.layak * 100) + '%)';
+var h = '';
+h += kv('HPP per ' + su, rp(r.hpp));
+h += kv('Laba per ' + su + ' (' + basisTxt + ')', rp(r.laba));
+h += kv('Margin aktual', nf2.format(r.marginAktual * 100) + '%');
+h += kv('Laba total bila semua terjual', rp(r.labaTotal));
+h += kv('Titik impas', impasTxt);
+h += '';
+h += kv('Jumlah layak jual', nf2.format(r.layak) + ' ' + su);
+h += kv('Biaya beli', rp(r.totalBeli));
+h += kv('Biaya tambahan', rp(r.totalTambahan));
+h += kv('Total biaya', rp(r.totalBiaya));
+$('kv').innerHTML = h;
+var rows = '';
+[0, 5, 10, 15, 20].forEach(function (d) {
+var s = inp.susut + d;
+var x = calc(inp, s);
+if (x.err) return;
+var diff = x.minR - r.minR;
+rows += '' + nf2.format(s) + '%' + (d ? ' (+' + d + ')' : '') + '' + rp(x.hpp) + '' + rp(x.minR) + '' + (d ? '+' + rp(diff) : '–') + '';
+});
+$('sensBody').innerHTML = rows;
+}
+function update() {
+var inp = readInputs();
+$('gpbField').hidden = !(inp.hUnit === 'biji' || inp.qUnit === 'biji' || inp.jUnit === 'biji');
+$('markupLbl').textContent = (inp.mode === 'margin' ? 'Margin' : 'Markup') + ' minimum (%)';
+render(calc(inp, inp.susut), inp);
+}
+function renderSaved() {
+var box = $('savedBox');
+if (!saved.length) { box.innerHTML = 'Belum ada. Simpan hasil hitungan untuk membandingkan beberapa jenis sayur.'; return; }
+var h = 'JenisSusutHPPHarga min.';
+saved.forEach(function (s) {
+h += '' + esc(s.nama) + '' + esc(s.tgl) + ' · per ' + esc(s.unit) + '' + nf2.format(s.susut) + '%' + rp(s.hpp) + '' + rp(s.min) + '×';
+});
+h += 'Kosongkan daftar';
+box.innerHTML = h;
+box.querySelectorAll('[data-del]').forEach(function (btn) {
+btn.addEventListener('click', async function () {
+var id = btn.getAttribute('data-del');
+saved = saved.filter(function (x) { return x.id !== id; });
+renderSaved();
+await db.from('hpp_saved').delete().eq('id', id);
+});
+});
+$('clearSaved').addEventListener('click', async function () {
+var ids = saved.map(x => x.id);
+saved = []; renderSaved();
+if (ids.length) await db.from('hpp_saved').delete().in('id', ids);
+});
+}
+$('saveBtn').addEventListener('click', async function () {
+if (!last) return;
+var btn = $('saveBtn');
+btn.disabled = true;
+btn.textContent = 'Menyimpan...';
+var inp = readInputs();
+var sel = $('jenis');
+var nama = sel.value ? sel.options[sel.selectedIndex].text : 'Tanpa nama';
+var newItem = {
+id: uid(),
+nama: nama,
+tgl: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+susut: inp.susut,
+unit: SELL[inp.jUnit],
+hpp: last.hpp,
+min: last.minR
+};
+saved.unshift(newItem);
+renderSaved();
+await db.from('hpp_saved').insert([newItem]);
+btn.disabled = false;
+btn.textContent = 'Simpan ke daftar';
+});
+$('jenis').addEventListener('change', function () {
+var j = jenis.filter(function (x) { return x.id === $('jenis').value; })[0];
+if (j) applyJenis(j);
+update();
+});
+$('addJenis').addEventListener('click', async function () {
+var newJenis = { id: uid(), nama: 'Jenis baru', susut: 10, markup: 20 };
+jenis.push(newJenis);
+fillJenisSelect(); renderJenisRows();
+await db.from('hpp_jenis').insert([newJenis]);
+});
+$('addBiaya').addEventListener('click', function () {
+biaya.push({ id: uid(), label: 'Biaya lain', amount: 0, basis: 'batch' });
+renderBiaya();
+});
+$('qUnit').addEventListener('change', function () { renderBiaya(); update(); });
+$('jUnit').addEventListener('change', function () {
+$('step').value = $('jUnit').value === 'gram' ? '1' : '100';
+update();
+});
+['harga', 'hUnit', 'qty', 'gpb', 'susut', 'mode', 'markup', 'step', 'plan'].forEach(function (id) {
+$(id).addEventListener('input', update);
+$(id).addEventListener('change', update);
+});
+renderBiaya();
+loadCloudData(true);
+setupRealtime();
+})();
