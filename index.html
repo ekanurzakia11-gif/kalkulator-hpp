@@ -152,10 +152,64 @@ ul.how li { margin-bottom: 4px; }
           </div>
           <div class="field" id="gpbField" hidden>
             <label for="gpb">Berat rata-rata per biji (gram)</label>
+Dipakai untuk mengubah biji menjadi gram atau kg (dan sebaliknya). Timbang beberapa biji, lalu ambil rata-ratanya.
+Susut (%)
+Bagian yang layu, busuk, atau terbuang sehingga tidak bisa dijual.
+3. Biaya tambahan
+
++ Tambah biaya
+Pilih "per pembelian" untuk biaya sekali bayar per transaksi, atau "per satuan" untuk biaya yang naik sesuai jumlah beli.
+4. Harga jual
+
+Cara hitung
+Markup (di atas HPP)
+Margin (dari harga jual)
+
+
+Markup minimum (%)
+Dijual per
+kg
+100 gram
+gram
+biji
+
+
+Pembulatan harga ke atas
+Tanpa pembulatan
+Rp1
+Rp100
+Rp500
+Rp1.000
+
+
+
+Harga jual rencana (opsional)
+Harga jual minimum
+–
+
+
+
+
+
+Simpan ke daftar
+
+
+Bagaimana jika susut lebih besar?
+
+Susut	HPP	Harga min.	Selisih
+
+Daftar hitungan tersimpan Menyambungkan...
+Memuat data dari server...
+
+
+Cara menghitung
+• Total biaya = harga beli × jumlah beli + semua biaya tambahan.
+• Jumlah layak jual = jumlah beli × (1 − susut%).
+• HPP per satuan jual = total biaya ÷ jumlah layak jual.
+• Markup: harga min. = HPP × (1 + markup%). Margin: harga min. = HPP ÷ (1 − margin%).
+• Titik impas = total biaya ÷ harga jual, yaitu jumlah satuan yang harus terjual agar modal kembali.
+Data daftar hitungan dan pengaturan jenis sayur tersinkronisasi otomatis secara realtime ke cloud.
 (function () {
-const SUPABASE_URL = 'supabase.co';
-const SUPABASE_KEY = 'sb_publishable_Z4jx3OIQINUvFt3EeJOSuQ_1TNQCfyP';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[c]; }); };
 var nf0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
@@ -166,7 +220,18 @@ var a = Math.abs(n);
 return (n < 0 ? '-' : '') + 'Rp ' + (a < 100 ? nf2.format(a) : nf0.format(a));
 };
 var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
-var jenis = [];
+var DEFAULT_JENIS = [
+{ id: 'kol', nama: 'Kol', susut: 12, markup: 20 },
+{ id: 'wortel', nama: 'Wortel', susut: 8, markup: 20 },
+{ id: 'tomat', nama: 'Tomat', susut: 10, markup: 25 },
+{ id: 'bayam', nama: 'Bayam', susut: 20, markup: 35 },
+{ id: 'kentang', nama: 'Kentang', susut: 5, markup: 15 },
+{ id: 'cabai', nama: 'Cabai rawit', susut: 15, markup: 30 },
+{ id: 'bawang', nama: 'Bawang merah', susut: 8, markup: 20 },
+{ id: 'buncis', nama: 'Buncis', susut: 10, markup: 25 },
+{ id: 'pala', nama: 'Biji pala', susut: 5, markup: 30 }
+];
+var jenis = DEFAULT_JENIS.slice();
 var saved = [];
 var biaya = [
 { id: uid(), label: 'Transportasi', amount: 50000, basis: 'batch' },
@@ -175,23 +240,38 @@ var biaya = [
 ];
 var last = null;
 var editTimers = {};
+var db = null;
 var UNIT = { kg: 'kg', gram: 'gram', biji: 'biji' };
 var SELL = { kg: 'kg', ons: '100 gram', gram: 'gram', biji: 'biji' };
+function initSupabase() {
+if (!window.supabase) {
+$('syncStatus').textContent = 'Offline (CDN terblokir)';
+return;
+}
+var SUPABASE_URL = 'supabase.co';
+var SUPABASE_KEY = 'sb_publishable_Z4jx3OIQINUvFt3EeJOSuQ_1TNQCfyP';
+db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+loadCloudData(true);
+setupRealtime();
+}
 async function loadCloudData(isInitial) {
-const [resJenis, resSaved] = await Promise.all([
+if (!db) return;
+var res = await Promise.all([
 db.from('hpp_jenis').select('').order('nama', { ascending: true }),
 db.from('hpp_saved').select('').order('created_at', { ascending: false })
 ]);
-if (!resJenis.error && resJenis.data) {
+var resJenis = res[0];
+var resSaved = res[1];
+if (!resJenis.error && resJenis.data && resJenis.data.length > 0) {
 jenis = resJenis.data;
 var cur = $('jenis').value;
 fillJenisSelect();
 if (isInitial) {
-$('jenis').value = jenis.some(j => j.id === 'kol') ? 'kol' : (jenis[0] ? jenis[0].id : '');
-var j0 = jenis.find(x => x.id === $('jenis').value);
+$('jenis').value = jenis.some(function (j) { return j.id === 'kol'; }) ? 'kol' : (jenis[0] ? jenis[0].id : '');
+var j0 = jenis.find(function (x) { return x.id === $('jenis').value; });
 if (j0) applyJenis(j0);
 } else {
-$('jenis').value = jenis.some(j => j.id === cur) ? cur : '';
+$('jenis').value = jenis.some(function (j) { return j.id === cur; }) ? cur : '';
 }
 renderJenisRows();
 }
@@ -202,14 +282,15 @@ renderSaved();
 update();
 }
 function setupRealtime() {
+if (!db) return;
 db.channel('hpp-realtime-sync')
-.on('postgres_changes', { event: '', schema: 'public', table: 'hpp_saved' }, () => {
+.on('postgres_changes', { event: '', schema: 'public', table: 'hpp_saved' }, function () {
 loadCloudData(false);
 })
-.on('postgres_changes', { event: '', schema: 'public', table: 'hpp_jenis' }, () => {
+.on('postgres_changes', { event: '', schema: 'public', table: 'hpp_jenis' }, function () {
 loadCloudData(false);
 })
-.subscribe((status) => {
+.subscribe(function (status) {
 if (status === 'SUBSCRIBED') {
 $('syncStatus').textContent = '● Live Sync';
 }
@@ -247,6 +328,7 @@ fillJenisSelect();
 $('jenis').value = cur;
 if (cur === j.id) applyJenis(j);
 update();
+if (!db) return;
 clearTimeout(editTimers[j.id]);
 editTimers[j.id] = setTimeout(async function () {
 await db.from('hpp_jenis').update({ nama: j.nama, susut: j.susut, markup: j.markup }).eq('id', j.id);
@@ -256,7 +338,7 @@ row.querySelectorAll('input').forEach(function (el) { el.addEventListener('input
 $('j-del-' + j.id).addEventListener('click', async function () {
 jenis = jenis.filter(function (x) { return x.id !== j.id; });
 fillJenisSelect(); renderJenisRows(); update();
-await db.from('hpp_jenis').delete().eq('id', j.id);
+if (db) await db.from('hpp_jenis').delete().eq('id', j.id);
 });
 });
 }
@@ -385,13 +467,13 @@ btn.addEventListener('click', async function () {
 var id = btn.getAttribute('data-del');
 saved = saved.filter(function (x) { return x.id !== id; });
 renderSaved();
-await db.from('hpp_saved').delete().eq('id', id);
+if (db) await db.from('hpp_saved').delete().eq('id', id);
 });
 });
 $('clearSaved').addEventListener('click', async function () {
-var ids = saved.map(x => x.id);
+var ids = saved.map(function (x) { return x.id; });
 saved = []; renderSaved();
-if (ids.length) await db.from('hpp_saved').delete().in('id', ids);
+if (db && ids.length) await db.from('hpp_saved').delete().in('id', ids);
 });
 }
 $('saveBtn').addEventListener('click', async function () {
@@ -413,7 +495,7 @@ min: last.minR
 };
 saved.unshift(newItem);
 renderSaved();
-await db.from('hpp_saved').insert([newItem]);
+if (db) await db.from('hpp_saved').insert([newItem]);
 btn.disabled = false;
 btn.textContent = 'Simpan ke daftar';
 });
@@ -426,7 +508,7 @@ $('addJenis').addEventListener('click', async function () {
 var newJenis = { id: uid(), nama: 'Jenis baru', susut: 10, markup: 20 };
 jenis.push(newJenis);
 fillJenisSelect(); renderJenisRows();
-await db.from('hpp_jenis').insert([newJenis]);
+if (db) await db.from('hpp_jenis').insert([newJenis]);
 });
 $('addBiaya').addEventListener('click', function () {
 biaya.push({ id: uid(), label: 'Biaya lain', amount: 0, basis: 'batch' });
@@ -441,7 +523,12 @@ update();
 $(id).addEventListener('input', update);
 $(id).addEventListener('change', update);
 });
+fillJenisSelect();
+$('jenis').value = 'kol';
+applyJenis(jenis[0]);
+renderJenisRows();
 renderBiaya();
-loadCloudData(true);
-setupRealtime();
+renderSaved();
+update();
+initSupabase();
 })();
